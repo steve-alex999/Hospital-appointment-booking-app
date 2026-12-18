@@ -1,158 +1,150 @@
-# Hospital Appointment Booking App (Leso)
+# Leso: hospital appointment booking
 
-A cross-platform mobile application built with **Flutter** and **Firebase** that lets patients book, view, and cancel hospital appointments — while giving administrators full control over daily capacity, department scheduling, and queue management.
+Leso is a Flutter app for a hospital's outpatient desks. Patients pick a
+department and a day, get a queue token, and watch the queue move. Staff call
+patients in order, put no-shows on hold, post delays, and set how many patients
+each department sees per day.
 
----
+It runs on the web, Android and iOS from one codebase.
 
-## Overview
+## What it does
 
-**Leso** supports two user roles:
+| Who | What they can do |
+|-----|------------------|
+| **Patient** | Create an account, add their details, book a department and day, see the token and estimated time, watch "now serving" and how many people are ahead, add the visit to Google Calendar, move it to another day, cancel it |
+| **Hospital staff** | Run today's queue for any department (call next, put on hold, return to queue), post a delay that patients see at once, see every booking for the next 30 days, set the daily patient limit per department and day |
 
-| Role | Capabilities |
-|------|-------------|
-| **Patient (User)** | Register / log in, book appointments by date and department, view and cancel existing appointments, track live queue position |
-| **Admin (Hospital Management)** | Set daily patient limits per department, configure delay times, manage appointment slots and overall scheduling rules |
+Rules the app enforces:
 
----
+- One booking per patient, per department, per day.
+- Bookings open for today and the next 29 days. Desks are closed on Sundays.
+- Each department takes 20 patients a day unless staff change the limit.
+- Tokens are given in order and never reused, even after a cancellation.
+- A patient who was on hold and comes back is called before everyone else.
+- Patients cannot open the staff side, and staff cannot open the patient side.
 
-## Features
+## Run it
 
-- **Appointment booking** — patients select a date and hospital department to schedule a visit
-- **Appointment management** — view upcoming appointments and cancel when needed
-- **Live queue tracking** — real-time queue position so patients know when to arrive
-- **Admin controls** — set max patients per day, adjust delay intervals, and manage department availability
-- **Google Sign-In** — authentication via Firebase Auth with Google account support
-- **Payment integration** — Cashfree payment gateway included for paid consultations
-- **Calendar view** — interactive calendar UI for date-based appointment selection (`table_calendar`)
-- **Cloud Functions** — server-side logic handled via Firebase Cloud Functions with HTTP triggers
+You need the [Flutter SDK](https://docs.flutter.dev/get-started/install)
+(3.50 or newer). On a Mac with Homebrew:
 
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Framework | Flutter (Dart) |
-| Backend / Database | Firebase Firestore, Firebase Realtime Database |
-| Authentication | Firebase Auth, Google Sign-In |
-| Server Logic | Firebase Cloud Functions (Node.js) |
-| Payments | Cashfree PG |
-| APIs | Google APIs (`googleapis`, `googleapis_auth`) |
-| HTTP | `http` package |
-| Local Storage | `shared_preferences` |
-
-**Language breakdown:** Dart 99% · Other 1%
-
----
-
-## Dependencies
-
-From `pubspec.yaml`:
-
-```yaml
-flutter_svg: ^0.20.0
-firebase_core: ^0.7.0
-cloud_firestore: ^0.16.0
-firebase_auth: ^0.20.0+1
-firebase_database: ^6.0.0
-google_sign_in: ^4.5.9
-table_calendar: ^2.3.3
-cashfree_pg: 1.2.2+16
-http: ^0.12.2
-uuid: 2.2.2
-googleapis_auth: ^0.2.12
-googleapis: ^1.0.0
-url_launcher: ^6.0.1
-shared_preferences: ^2.0.5
+```bash
+brew install --cask flutter
 ```
 
----
+Then, from this folder:
 
-## Project Structure
-
-```
-Hospital-appointment-booking-app/
-│
-├── lib/                  # Main Dart source code
-├── android/              # Android platform config
-├── ios/                  # iOS platform config
-├── web/                  # Web platform config
-├── assets/
-│   ├── images/           # Image assets
-│   └── icons/            # Icon assets
-├── test/                 # Unit and widget tests
-├── pubspec.yaml          # Dependencies and project config
-└── README.md
+```bash
+flutter pub get
 ```
 
----
+```bash
+flutter run -d web-server --web-port 8377
+```
 
-## Getting Started
+Wait for the line that says the app is being served, then open
+<http://localhost:8377> in any browser. Press `q` in the terminal to stop it.
 
-### Prerequisites
+If you have Chrome installed, `flutter run -d chrome` opens it for you. With
+an Android phone or emulator, or an iOS simulator, connected, plain
+`flutter run` installs it there.
 
-- [Flutter SDK](https://flutter.dev/docs/get-started/install)
-- [Android Studio](https://developer.android.com/studio) (recommended IDE)
-- An Android device or emulator (physical device recommended for Firebase Auth)
-- A Firebase project with Firestore, Realtime Database, and Authentication enabled
-- Node.js (for deploying Cloud Functions)
+### Try it without signing up
 
-### App Setup
+The sign-in screen has two demo buttons:
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/steve-alex999/Hospital-appointment-booking-app.git
-   cd Hospital-appointment-booking-app
-   ```
+- **Demo patient** opens an account that already has two bookings.
+- **Demo staff** opens the desk with a queue already in progress.
 
-2. **Open in Android Studio**
-   `File → New → Import Project` → select the project folder
+Every department starts with made-up sample patients so the queues are not
+empty. None of them are real people.
 
-3. **Set the SDK**
-   `File → Project Structure → Project SDK` → select a virtual device or Java 1.8
+### Run the tests
 
-4. **Install Flutter dependencies**
-   ```bash
-   flutter pub get
-   ```
+```bash
+flutter test
+```
 
-5. **Connect a device**
-   Plug in an Android phone via USB and enable **USB Debugging** (found in Developer Options on the device).
+29 tests: 23 for the booking and queue rules, and 6 that click through the
+whole app (sign up, book, move, cancel, run the desk, change a limit) at phone
+and desktop sizes.
 
-6. **Run the app**
-   Press the Play button in Android Studio and select your connected device. Follow any plugin install prompts that appear.
+## Where the data lives
 
-### Firebase Setup
+Everything is saved **on the device** (browser storage on the web, app storage
+on a phone). There is no server.
 
-1. Connect the app to your Firebase project by following the [FlutterFire setup guide](https://firebase.google.com/docs/flutter/setup).
-2. Enable **Firestore**, **Realtime Database**, **Authentication** (Email/Password + Google), and **Cloud Functions** in your Firebase console.
-3. Download and place the `google-services.json` (Android) and/or `GoogleService-Info.plist` (iOS) in the appropriate platform directories.
+This is a change from the first version, which used Firebase. That Firebase
+project no longer answers (the booking function returns errors and the
+database refuses every request), and the server code was never in this
+repository, so the original app could not book anything. The booking and queue
+rules that used to live on the server are now in
+[`lib/data/store.dart`](lib/data/store.dart).
 
-### Cloud Functions Setup
+What that means in practice:
 
-1. **Install Firebase CLI**
-   ```bash
-   npm install -g firebase-tools
-   ```
+- A patient on one phone and staff on another do **not** see each other's
+  changes. Sign in as both on the same device to see the queue move.
+- Passwords are stored salted and hashed, never as typed, but there is no
+  email check. "Forgot password" sets a new password on the spot.
+- Clearing the browser's site data erases every account and booking.
 
-2. **Log in**
-   ```bash
-   firebase login
-   ```
+To connect a real backend later, write one class that implements
+`KeyValueStorage` in [`lib/data/storage.dart`](lib/data/storage.dart), or
+replace the calls in `HospitalStore`. No screen talks to storage directly.
 
-3. **Initialize functions in the project folder**
-   ```bash
-   firebase init functions
-   ```
+## What was removed from the first version
 
-4. Add the function logic from `index.js` (HTTP triggers are used throughout).
+- **Firebase** (Auth, Firestore, Realtime Database, Cloud Functions): the
+  project is unreachable, see above.
+- **Cashfree payments**: the screen was never linked from anywhere, and its
+  secret key was committed to the repository.
+- **Google sign-in** and the **Contact us** link: the buttons did nothing.
+- **Google Calendar sign-in**: it used a desktop-only login that cannot work on
+  a phone. "Add to Google Calendar" now opens a pre-filled event instead, which
+  needs no permission.
 
-5. **Deploy**
-   ```bash
-   firebase deploy --only functions
-   ```
+> The old Firebase and Cashfree keys are still in this repository's history.
+> If those accounts are yours, revoke the keys.
 
----
+## Project layout
+
+```
+lib/
+  main.dart                 start-up, loading and "could not load" screens
+  app.dart                  picks sign-in, patient or staff side
+  data/
+    models.dart             departments, accounts, bookings
+    store.dart              every rule: accounts, booking, queue, limits
+    storage.dart            where data is saved (one small interface)
+    dates.dart              date helpers and wording
+    sample_data.dart        made-up patients for the demo queues
+  theme/theme.dart          colours, type, spacing
+  widgets/                  queue slip, serving board, calendar, app frame
+  screens/
+    auth/                   sign in, create account, reset password
+    patient/                home, booking steps, appointment, details
+    staff/                  desk, bookings, limits
+test/
+  store_test.dart           booking and queue rules
+  app_test.dart             click-through of every flow, phone and desktop
+assets/fonts/               Bricolage Grotesque and Atkinson Hyperlegible
+```
+
+## Tech
+
+| | |
+|---|---|
+| Framework | Flutter 3.50, Dart 3.14 |
+| Storage | `shared_preferences` |
+| Password hashing | `crypto` (salted SHA-256) |
+| Dates | `intl` |
+| Calendar link | `url_launcher` |
+
+The fonts are bundled with the app:
+[Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and
+[Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/), both under
+the SIL Open Font License. The licence texts are in `assets/fonts/`.
 
 ## Author
 
